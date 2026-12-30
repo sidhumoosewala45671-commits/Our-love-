@@ -261,6 +261,13 @@
       width: auto;
       padding: 11px 16px;
     }
+    .status-text {
+      font-size: 12px;
+      color: var(--accent);
+      text-align: center;
+      margin-top: 8px;
+      min-height: 16px;
+    }
   </style>
 </head>
 <body>
@@ -268,7 +275,7 @@
     <div class="banner">
       <div>
         <h1>OUR LOVE</h1>
-        <p id="subtitle">Rose Liquid • Private Couple Space</p>
+        <p id="subtitle">Rose Liquid • Live Cloud Sync</p>
       </div>
       <div style="display:flex; gap:6px;">
         <button class="btn-icon" onclick="cycleTheme()" title="Switch Theme">💧</button>
@@ -285,21 +292,23 @@
 
       <div id="emailFields">
         <input id="emailInput" type="email" placeholder="Gmail / Email" />
-        <input id="passInput" type="password" placeholder="Password" />
+        <input id="passInput" type="password" placeholder="Password (min 6 chars)" />
       </div>
 
       <div id="phoneFields" class="hidden">
-        <input id="phoneInput" type="tel" placeholder="Mobile (+91...)" />
+        <input id="phoneInput" type="tel" placeholder="Mobile (+919876543210)" />
         <div class="row">
           <input id="otpInput" type="text" placeholder="OTP Code" style="margin:0;" />
-          <button class="btn-soft" onclick="alert('Demo OTP: 1234')">Send OTP</button>
+          <button class="btn-soft" id="sendOtpBtn" onclick="sendOTP()">Send OTP</button>
         </div>
+        <div id="recaptcha-container" style="margin-top:8px;"></div>
         <div style="height:10px;"></div>
       </div>
 
       <input id="roomInput" type="text" value="OURLOVE01" placeholder="Private Couple Room Code" />
       <input id="nameInput" type="text" placeholder="Tumhara Naam (e.g. Jaan / Baby)" />
-      <button class="btn-primary" onclick="enterApp()">Unlock Our Love</button>
+      <button class="btn-primary" id="loginBtn" onclick="enterApp()">Unlock Our Love</button>
+      <div id="loginStatus" class="status-text"></div>
     </div>
 
     <!-- VAULT LOCK SCREEN -->
@@ -326,7 +335,7 @@
             <option>Excited ✨</option>
           </select>
           <input id="noteInput" type="text" placeholder="Partner ke liye pyara note likho..." />
-          <button class="btn-primary" onclick="saveNote()">Send Note</button>
+          <button class="btn-primary" onclick="saveNote()">Send Live Note</button>
           <div id="notesList"></div>
         </div>
 
@@ -344,7 +353,7 @@
         <div class="glass">
           <div class="chat-header">
             <div>
-              <strong>💬 Private Chat</strong>
+              <strong>💬 Live Private Chat</strong>
               <div id="chatRoomLabel" style="font-size:12px; opacity:0.75;">Room: OURLOVE01</div>
             </div>
             <button class="btn-soft" onclick="clearChat()" style="padding:7px 10px; font-size:12px;">Clear</button>
@@ -442,11 +451,17 @@
     };
 
     firebase.initializeApp(firebaseConfig);
-
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    // App Code
+    // App State
+    let loginMode = 'email';
+    let roomCode = 'OURLOVE01';
+    let myName = 'Me';
+    let confirmationResult = null;
+    let unsubNotes = null;
+    let unsubChat = null;
+
     const themes = [
       { key: '', label: 'Rose Liquid' },
       { key: 'midnight', label: 'Midnight Glass' },
@@ -458,35 +473,149 @@
       themeIdx = (themeIdx + 1) % themes.length;
       const t = themes[themeIdx];
       document.documentElement.setAttribute('data-theme', t.key);
-      document.getElementById('subtitle').textContent = `${t.label} • Private Couple Space`;
+      document.getElementById('subtitle').textContent = `${t.label} • Live Cloud Sync`;
     }
 
-    let loginMode = 'email';
     function setLoginMode(mode) {
       loginMode = mode;
       document.getElementById('emailFields').classList.toggle('hidden', mode !== 'email');
       document.getElementById('phoneFields').classList.toggle('hidden', mode !== 'phone');
       document.getElementById('modeEmail').classList.toggle('active', mode === 'email');
       document.getElementById('modePhone').classList.toggle('active', mode === 'phone');
+      document.getElementById('loginStatus').textContent = '';
     }
 
-    let roomCode = 'OURLOVE01';
-    let myName = 'Me';
+    // Real Mobile OTP
+    function sendOTP() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const status = document.getElementById('loginStatus');
+      if (!phone.startsWith('+')) {
+        status.textContent = 'Country code ke saath daalo (e.g. +919876543210)';
+        return;
+      }
+      status.textContent = 'OTP bhej rahe hain...';
+      if (!window.recaptchaVerifier) {
+        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+          size: 'invisible'
+        });
+      }
+      auth.signInWithPhoneNumber(phone, window.recaptchaVerifier)
+        .then(res => {
+          confirmationResult = res;
+          status.textContent = 'OTP bhej diya gaya hai! Code daalo.';
+        })
+        .catch(err => {
+          status.textContent = 'OTP Error: ' + err.message;
+        });
+    }
 
-    function enterApp() {
+    // Real Login / Enter App
+    async function enterApp() {
+      const status = document.getElementById('loginStatus');
+      const btn = document.getElementById('loginBtn');
       roomCode = (document.getElementById('roomInput').value || 'OURLOVE01').trim().toUpperCase();
       myName = (document.getElementById('nameInput').value || 'Me').trim();
-      document.getElementById('roomLabel').textContent = `Room: ${roomCode}`;
-      document.getElementById('chatRoomLabel').textContent = `Room: ${roomCode} • You: ${myName}`;
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('lockBtn').classList.remove('hidden');
-      renderNotes();
-      renderChat();
+
+      btn.disabled = true;
+      status.textContent = 'Connecting to Firebase...';
+
+      try {
+        if (loginMode === 'email') {
+          const email = document.getElementById('emailInput').value.trim();
+          const pass = document.getElementById('passInput').value;
+          if (!email || pass.length < 6) {
+            throw new Error('Sahi email aur kam se kam 6 character ka password daalo.');
+          }
+          try {
+            await auth.signInWithEmailAndPassword(email, pass);
+          } catch (e) {
+            // Agar user naya hai to auto-register kar do
+            if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential') {
+              await auth.createUserWithEmailAndPassword(email, pass);
+            } else {
+              throw e;
+            }
+          }
+        } else {
+          const code = document.getElementById('otpInput').value.trim();
+          if (!confirmationResult) {
+            throw new Error('Pehle "Send OTP" dabao.');
+          }
+          if (!code) {
+            throw new Error('OTP code daalo.');
+          }
+          await confirmationResult.confirm(code);
+        }
+
+        // UI Update
+        document.getElementById('roomLabel').textContent = `Room: ${roomCode}`;
+        document.getElementById('chatRoomLabel').textContent = `Room: ${roomCode} • You: ${myName}`;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        document.getElementById('lockBtn').classList.remove('hidden');
+        status.textContent = '';
+
+        // Start Real-time Firestore Listeners
+        startRealtimeListeners();
+      } catch (err) {
+        status.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
-    function logout() {
+    function startRealtimeListeners() {
+      // Purane listeners band karo agar hain to
+      if (unsubNotes) unsubNotes();
+      if (unsubChat) unsubChat();
+
+      // Real-time Notes
+      unsubNotes = db.collection('rooms').doc(roomCode).collection('notes')
+        .orderBy('createdAt', 'desc')
+        .limit(15)
+        .onSnapshot(snapshot => {
+          const el = document.getElementById('notesList');
+          if (snapshot.empty) {
+            el.innerHTML = '<div class="note-item">Abhi koi note nahi hai.</div>';
+            return;
+          }
+          el.innerHTML = snapshot.docs.map(doc => {
+            const n = doc.data();
+            return `<div class="note-item"><strong>${n.mood}</strong> <small style="opacity:0.7;">• ${n.sender || 'Partner'} (${n.time || ''})</small><br>${n.text}</div>`;
+          }).join('');
+        }, err => {
+          document.getElementById('notesList').innerHTML = `<div class="note-item">Firestore Error: ${err.message}</div>`;
+        });
+
+      // Real-time Chat
+      unsubChat = db.collection('rooms').doc(roomCode).collection('messages')
+        .orderBy('createdAt', 'asc')
+        .onSnapshot(snapshot => {
+          const box = document.getElementById('chatBox');
+          if (snapshot.empty) {
+            box.innerHTML = '<div style="text-align:center; opacity:0.65; margin-top:110px; font-size:13px;">Abhi koi message nahi hai. Pehla msg bhejo ❤️</div>';
+            return;
+          }
+          box.innerHTML = snapshot.docs.map(doc => {
+            const m = doc.data();
+            const isMe = m.sender === myName;
+            return `<div class="msg ${isMe ? 'me' : 'partner'}">
+              ${isMe ? '' : `<strong style="font-size:11px; opacity:0.8;">${m.sender}</strong><br>`}
+              ${m.text}
+              <small>${m.time || ''}</small>
+            </div>`;
+          }).join('');
+          box.scrollTop = box.scrollHeight;
+        }, err => {
+          document.getElementById('chatBox').innerHTML = `<div style="text-align:center; padding:20px;">Chat Error: ${err.message}</div>`;
+        });
+    }
+
+    async function logout() {
+      if (unsubNotes) unsubNotes();
+      if (unsubChat) unsubChat();
       stopCamera();
+      await auth.signOut();
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('lockBtn').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
@@ -518,190 +647,26 @@
       }
     }
 
-    // Notes (LocalStorage)
-    function notesKey() { return `our_love_notes_${roomCode}`; }
-    function saveNote() {
-      const text = document.getElementById('noteInput').value.trim();
+    // Save Note to Firestore
+    async function saveNote() {
+      const input = document.getElementById('noteInput');
+      const text = input.value.trim();
       const mood = document.getElementById('moodSelect').value;
       if (!text) return;
-      const list = JSON.parse(localStorage.getItem(notesKey()) || '[]');
-      list.unshift({ mood, text, time: new Date().toLocaleTimeString() });
-      localStorage.setItem(notesKey(), JSON.stringify(list.slice(0, 10)));
-      document.getElementById('noteInput').value = '';
-      renderNotes();
+      input.value = '';
+      await db.collection('rooms').doc(roomCode).collection('notes').add({
+        mood,
+        text,
+        sender: myName,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
     }
 
-    function renderNotes() {
-      const list = JSON.parse(localStorage.getItem(notesKey()) || '[]');
-      const el = document.getElementById('notesList');
-      if (!list.length) {
-        el.innerHTML = '<div class="note-item">Abhi koi note nahi hai.</div>';
-        return;
-      }
-      el.innerHTML = list.map(n =>
-        `<div class="note-item"><strong>${n.mood}</strong> <small style="opacity:0.7;">${n.time}</small><br>${n.text}</div>`
-      ).join('');
-    }
-
-    // Chat (LocalStorage per Room)
-    function chatKey() { return `our_love_chat_${roomCode}`; }
-    function sendChat() {
+    // Send Chat to Firestore
+    async function sendChat() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text) return;
-      const list = JSON.parse(localStorage.getItem(chatKey()) || '[]');
-      list.push({
-        sender: myName,
-        text,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      });
-      localStorage.setItem(chatKey(), JSON.stringify(list.slice(-100)));
       input.value = '';
-      renderChat();
-    }
-
-    function addChatEmoji(val) {
-      const input = document.getElementById('chatInput');
-      input.value += (input.value ? ' ' : '') + val;
-      input.focus();
-    }
-
-    function clearChat() {
-      if (!confirm('Saari chat clear karni hai?')) return;
-      localStorage.removeItem(chatKey());
-      renderChat();
-    }
-
-    function renderChat() {
-      const list = JSON.parse(localStorage.getItem(chatKey()) || '[]');
-      const box = document.getElementById('chatBox');
-      if (!list.length) {
-        box.innerHTML = '<div style="text-align:center; opacity:0.65; margin-top:110px; font-size:13px;">Abhi koi message nahi hai. Pehla msg bhejo ❤️</div>';
-        return;
-      }
-      box.innerHTML = list.map(m => {
-        const isMe = m.sender === myName;
-        return `<div class="msg ${isMe ? 'me' : 'partner'}">
-          ${isMe ? '' : `<strong style="font-size:11px; opacity:0.8;">${m.sender}</strong><br>`}
-          ${m.text}
-          <small>${m.time}</small>
-        </div>`;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    // Doodle Pad
-    const canvas = document.getElementById('doodle');
-    const ctx = canvas.getContext('2d');
-    let drawing = false;
-    function getPos(e) {
-      const r = canvas.getBoundingClientRect();
-      const t = e.touches ? e.touches[0] : e;
-      return {
-        x: (t.clientX - r.left) * (canvas.width / r.width),
-        y: (t.clientY - r.top) * (canvas.height / r.height)
-      };
-    }
-    canvas.addEventListener('pointerdown', e => {
-      drawing = true;
-      const p = getPos(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    });
-    canvas.addEventListener('pointermove', e => {
-      if (!drawing) return;
-      const p = getPos(e);
-      ctx.strokeStyle = '#ff4d6d';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
-    window.addEventListener('pointerup', () => drawing = false);
-    function clearDoodle() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
-
-    // Tic-Tac-Toe
-    let board = Array(9).fill('');
-    let turn = '❤️';
-    function renderTTT() {
-      const el = document.getElementById('tttBoard');
-      el.innerHTML = '';
-      board.forEach((v, i) => {
-        const d = document.createElement('div');
-        d.className = 'cell';
-        d.textContent = v;
-        d.onclick = () => {
-          if (board[i]) return;
-          board[i] = turn;
-          turn = turn === '❤️' ? '✨' : '❤️';
-          document.getElementById('tttStatus').textContent = `Tic-Tac-Toe • Turn: ${turn}`;
-          renderTTT();
-        };
-        el.appendChild(d);
-      });
-    }
-    function resetTTT() {
-      board = Array(9).fill('');
-      turn = '❤️';
-      document.getElementById('tttStatus').textContent = `Tic-Tac-Toe • Turn: ${turn}`;
-      renderTTT();
-    }
-    renderTTT();
-
-    // This or That
-    const tot = [
-      ['Sunset beach walk', 'Midnight movie marathon'],
-      ['Coffee date', 'Street food hunt'],
-      ['Long voice note', 'Surprise video call']
-    ];
-    let totIdx = 0;
-    function nextTOT() {
-      totIdx = (totIdx + 1) % tot.length;
-      document.getElementById('totA').textContent = tot[totIdx][0];
-      document.getElementById('totB').textContent = tot[totIdx][1];
-    }
-    nextTOT();
-
-    // Truth or Dare
-    const truths = [
-      'Partner ki kaunsi baat sabse pehle notice ki thi?',
-      'Aaj ka sabse favorite moment kaunsa tha?',
-      'Sabse cute nickname kya hai partner ka?'
-    ];
-    const dares = [
-      '10 sec ka cute voice note bhejo.',
-      'Best smile ke saath ek selfie bhejo.',
-      'Ek 2-line ki shayari likho.'
-    ];
-    function pickTruth() {
-      document.getElementById('todText').textContent = truths[Math.floor(Math.random() * truths.length)];
-    }
-    function pickDare() {
-      document.getElementById('todText').textContent = dares[Math.floor(Math.random() * dares.length)];
-    }
-
-    // Camera & Filters
-    let stream = null;
-    async function startCamera() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
-        document.getElementById('camVideo').srcObject = stream;
-      } catch (e) {
-        alert('Camera permission allow karein (HTTPS ya localhost par chalta hai).');
-      }
-    }
-    function stopCamera() {
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-        stream = null;
-      }
-      document.getElementById('camVideo').srcObject = null;
-    }
-    function setFilter(f, btn) {
-      document.getElementById('camVideo').style.filter = f;
-      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-    }
-  </script>
-</body>
-</html>
+      await db.collection('rooms').doc(roomCode).collection
