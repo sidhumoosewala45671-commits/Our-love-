@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Our Love — Private Couple App</title>
+  <style>
+    :root {
+      --bg: #fff5f7;
+      --card: rgba(255, 255, 255, 0.78);
+      --text: #1f1622;
+      --muted: #5c4b62;
+      --accent: #ff4d6d;
+      --grad1: #ff4d6d;
+      --grad2: #8338ec;
+      --grad3: #3a86ff;
+      --border: rgba(255, 255, 255, 0.55);
+    }
+
+    [data-theme="midnight"] {
+      --bg: #070b14;
+      --card: rgba(18, 24, 42, 0.78);
+      --text: #f3f4ff;
+      --muted: #a6b0cf;
+      --accent: #8b5cf6;
+      --grad1: #0f172a;
+      --grad2: #5b21b6;
+      --grad3: #0284c7;
+      --border: rgba(255, 255, 255, 0.16);
+    }
+
+    [data-theme="aurora"] {
+      --bg: #f0fdf9;
+      --card: rgba(255, 255, 255, 0.8);
+      --text: #0f2926;
+      --muted: #3c655f;
+      --accent: #00bfa5;
+      --grad1: #00bfa5;
+      --grad2: #0077b6;
+      --grad3: #7209b7;
+      --border: rgba(255, 255, 255, 0.55);
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--grad1), var(--grad2), var(--grad3));
+      background-attachment: fixed;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app { width: 100%; max-width: 460px; }
+
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+      margin-bottom: 14px;
+    }
+
+    .banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.32);
+      border-radius: 26px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(14px);
+    }
+
+    .banner h1 { margin: 0; font-size: 28px; letter-spacing: 1.4px; }
+    .banner p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s transform, 0.2s opacity;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-soft { background: rgba(128,128,128,0.18); color: var(--text); }
+    .btn-icon { background: rgba(255,255,255,0.22); color: #fff; padding: 9px 12px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      margin: 6px 0 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(128,128,128,0.32);
+      background: rgba(255,255,255,0.65);
+      color: #111;
+      font-size: 14px;
+    }
+    [data-theme="midnight"] input,
+    [data-theme="midnight"] select,
+    [data-theme="midnight"] textarea {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn { background: rgba(128,128,128,0.16); color: var(--text); padding: 10px 6px; font-size: 13px; }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    .nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .hidden { display: none !important; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .cell {
+      height: 76px;
+      border-radius: 14px;
+      background: rgba(255,77,109,0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      cursor: pointer;
+    }
+
+    #doodle {
+      width: 100%;
+      height: 190px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.75);
+      border: 1px dashed var(--accent);
+      touch-action: none;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 20px;
+      background: #000;
+      min-height: 260px;
+      object-fit: cover;
+      transition: filter 0.25s;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 0 2px;
+    }
+    .chip {
+      white-space: nowrap;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(128,128,128,0.2);
+      color: var(--text);
+      font-size: 13px;
+    }
+    .chip.active { background: var(--accent); color: #fff; }
+
+    .note-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(128,128,128,0.12);
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+
+    /* CHAT STYLES */
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(128,128,128,0.2);
+      margin-bottom: 10px;
+    }
+    .chat-box {
+      height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px 2px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 9px 12px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.partner {
+      align-self: flex-start;
+      background: rgba(128,128,128,0.18);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .msg small {
+      display: block;
+      font-size: 10px;
+      opacity: 0.78;
+      margin-top: 3px;
+      text-align: right;
+    }
+    .chat-emojis {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0 4px;
+    }
+    .emoji-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(128,128,128,0.16);
+      font-size: 15px;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      align-items: center;
+    }
+    .chat-input-row input {
+      margin: 0;
+      flex: 1;
+    }
+    .chat-input-row button {
+      width: auto;
+      padding: 11px 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="banner">
+      <div>
+        <h1>OUR LOVE</h1>
+        <p id="subtitle">Rose Liquid • Private Couple Space</p>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-icon" onclick="cycleTheme()" title="Switch Theme">💧</button>
+        <button class="btn-icon hidden" id="lockBtn" onclick="lockVault()" title="Lock Vault">🔒</button>
+      </div>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="glass">
+      <div class="tabs">
+        <button class="tab-btn active" id="modeEmail" onclick="setLoginMode('email')">Gmail + Pass</button>
+        <button class="tab-btn" id="modePhone" onclick="setLoginMode('phone')">Mobile OTP</button>
+      </div>
+
+      <div id="emailFields">
+        <input id="emailInput" type="email" placeholder="Gmail / Email" />
+        <input id="passInput" type="password" placeholder="Password" />
+      </div>
+
+      <div id="phoneFields" class="hidden">
+        <input id="phoneInput" type="tel" placeholder="Mobile (+91...)" />
+        <div class="row">
+          <input id="otpInput" type="text" placeholder="OTP Code" style="margin:0;" />
+          <button class="btn-soft" onclick="alert('Demo OTP: 1234')">Send OTP</button>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+
+      <input id="roomInput" type="text" value="OURLOVE01" placeholder="Private Couple Room Code" />
+      <input id="nameInput" type="text" placeholder="Tumhara Naam (e.g. Jaan / Baby)" />
+      <button class="btn-primary" onclick="enterApp()">Unlock Our Love</button>
+    </div>
+
+    <!-- VAULT LOCK SCREEN -->
+    <div id="vaultScreen" class="glass hidden" style="text-align:center;">
+      <h2>🔒 Privacy Vault</h2>
+      <p style="opacity:0.8;">PIN daalo (default: 1234)</p>
+      <input id="pinInput" type="password" placeholder="Enter PIN" />
+      <button class="btn-primary" onclick="unlockVault()">Unlock</button>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden">
+      <!-- SPACE TAB -->
+      <div id="tabSpace">
+        <div class="glass">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="roomLabel">Room: OURLOVE01</strong>
+            <button class="btn-soft" onclick="logout()">Logout</button>
+          </div>
+          <select id="moodSelect">
+            <option>Missing you ❤️</option>
+            <option>Sleepy 🌙</option>
+            <option>Busy ☕</option>
+            <option>Excited ✨</option>
+          </select>
+          <input id="noteInput" type="text" placeholder="Partner ke liye pyara note likho..." />
+          <button class="btn-primary" onclick="saveNote()">Send Note</button>
+          <div id="notesList"></div>
+        </div>
+
+        <div class="glass">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>Shared Doodle Pad</strong>
+            <button class="btn-soft" onclick="clearDoodle()">Clear</button>
+          </div>
+          <canvas id="doodle" width="400" height="190"></canvas>
+        </div>
+      </div>
+
+      <!-- CHAT TAB -->
+      <div id="tabChat" class="hidden">
+        <div class="glass">
+          <div class="chat-header">
+            <div>
+              <strong>💬 Private Chat</strong>
+              <div id="chatRoomLabel" style="font-size:12px; opacity:0.75;">Room: OURLOVE01</div>
+            </div>
+            <button class="btn-soft" onclick="clearChat()" style="padding:7px 10px; font-size:12px;">Clear</button>
+          </div>
+
+          <div id="chatBox" class="chat-box"></div>
+
+          <div class="chat-emojis">
+            <button class="emoji-btn" onclick="addChatEmoji('❤️')">❤️</button>
+            <button class="emoji-btn" onclick="addChatEmoji('😘')">😘</button>
+            <button class="emoji-btn" onclick="addChatEmoji('🥺')">🥺</button>
+            <button class="emoji-btn" onclick="addChatEmoji('😍')">😍</button>
+            <button class="emoji-btn" onclick="addChatEmoji('🤗')">🤗</button>
+            <button class="emoji-btn" onclick="addChatEmoji('Miss you ❤️')">Miss you</button>
+          </div>
+
+          <div class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="Message likho..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button class="btn-primary" onclick="sendChat()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAMES TAB -->
+      <div id="tabGames" class="hidden">
+        <div class="glass">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="tttStatus">Tic-Tac-Toe • Turn: ❤️</strong>
+            <button class="btn-soft" onclick="resetTTT()">Reset</button>
+          </div>
+          <div class="board" id="tttBoard"></div>
+        </div>
+
+        <div class="glass">
+          <strong>This or That</strong>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn-soft" id="totA" onclick="nextTOT()"></button>
+            <button class="btn-soft" id="totB" onclick="nextTOT()"></button>
+          </div>
+        </div>
+
+        <div class="glass" style="text-align:center;">
+          <strong>Truth or Dare</strong>
+          <p id="todText" style="min-height:42px; margin:10px 0;">Neeche button dabao!</p>
+          <div class="row">
+            <button class="btn-primary" onclick="pickTruth()">Truth</button>
+            <button class="btn-soft" onclick="pickDare()">Dare</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CALL TAB -->
+      <div id="tabCall" class="hidden">
+        <div class="glass">
+          <video id="camVideo" autoplay playsinline muted></video>
+          <div class="chips" id="filterChips">
+            <button class="chip active" onclick="setFilter('none', this)">Normal</button>
+            <button class="chip" onclick="setFilter('saturate(1.35) sepia(0.25) hue-rotate(-15deg)', this)">Blush</button>
+            <button class="chip" onclick="setFilter('contrast(1.2) saturate(1.5) hue-rotate(45deg)', this)">Neon</button>
+            <button class="chip" onclick="setFilter('sepia(0.45) brightness(1.08) contrast(1.05)', this)">Golden</button>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn-primary" onclick="startCamera()">Start Camera</button>
+            <button class="btn-soft" onclick="stopCamera()">Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM NAV -->
+      <div class="glass" style="padding:10px;">
+        <div class="nav" style="margin:0;">
+          <button class="tab-btn active" id="navSpace" onclick="switchTab('space')">❤️ Space</button>
+          <button class="tab-btn" id="navChat" onclick="switchTab('chat')">💬 Chat</button>
+          <button class="tab-btn" id="navGames" onclick="switchTab('games')">🎮 Games</button>
+          <button class="tab-btn" id="navCall" onclick="switchTab('call')">📹 Call</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // Firebase Initialization
+    const firebaseConfig = {
+      apiKey: "AIzaSyDtPvW7IEhjUSIhelFD3Zp0FCj7OI1CVaB",
+      authDomain: "our-love-b4984.firebaseapp.com",
+      projectId: "our-love-b4984",
+      storageBucket: "our-love-b4984.firebasestorage.app",
+      messagingSenderId: "1012831390532",
+      appId: "1:1012831390532:web:c50d3100a66c0e52376511"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // App Code
+    const themes = [
+      { key: '', label: 'Rose Liquid' },
+      { key: 'midnight', label: 'Midnight Glass' },
+      { key: 'aurora', label: 'Aurora Wave' }
+    ];
+    let themeIdx = 0;
+
+    function cycleTheme() {
+      themeIdx = (themeIdx + 1) % themes.length;
+      const t = themes[themeIdx];
+      document.documentElement.setAttribute('data-theme', t.key);
+      document.getElementById('subtitle').textContent = `${t.label} • Private Couple Space`;
+    }
+
+    let loginMode = 'email';
+    function setLoginMode(mode) {
+      loginMode = mode;
+      document.getElementById('emailFields').classList.toggle('hidden', mode !== 'email');
+      document.getElementById('phoneFields').classList.toggle('hidden', mode !== 'phone');
+      document.getElementById('modeEmail').classList.toggle('active', mode === 'email');
+      document.getElementById('modePhone').classList.toggle('active', mode === 'phone');
+    }
+
+    let roomCode = 'OURLOVE01';
+    let myName = 'Me';
+
+    function enterApp() {
+      roomCode = (document.getElementById('roomInput').value || 'OURLOVE01').trim().toUpperCase();
+      myName = (document.getElementById('nameInput').value || 'Me').trim();
+      document.getElementById('roomLabel').textContent = `Room: ${roomCode}`;
+      document.getElementById('chatRoomLabel').textContent = `Room: ${roomCode} • You: ${myName}`;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('lockBtn').classList.remove('hidden');
+      renderNotes();
+      renderChat();
+    }
+
+    function logout() {
+      stopCamera();
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('lockBtn').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function lockVault() {
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('vaultScreen').classList.remove('hidden');
+    }
+
+    function unlockVault() {
+      if (document.getElementById('pinInput').value === '1234') {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('vaultScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+      } else {
+        alert('Galat PIN! Default 1234 hai.');
+      }
+    }
+
+    function switchTab(tab) {
+      ['space', 'chat', 'games', 'call'].forEach(t => {
+        document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+      if (tab === 'chat') {
+        const box = document.getElementById('chatBox');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    // Notes (LocalStorage)
+    function notesKey() { return `our_love_notes_${roomCode}`; }
+    function saveNote() {
+      const text = document.getElementById('noteInput').value.trim();
+      const mood = document.getElementById('moodSelect').value;
+      if (!text) return;
+      const list = JSON.parse(localStorage.getItem(notesKey()) || '[]');
+      list.unshift({ mood, text, time: new Date().toLocaleTimeString() });
+      localStorage.setItem(notesKey(), JSON.stringify(list.slice(0, 10)));
+      document.getElementById('noteInput').value = '';
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const list = JSON.parse(localStorage.getItem(notesKey()) || '[]');
+      const el = document.getElementById('notesList');
+      if (!list.length) {
+        el.innerHTML = '<div class="note-item">Abhi koi note nahi hai.</div>';
+        return;
+      }
+      el.innerHTML = list.map(n =>
+        `<div class="note-item"><strong>${n.mood}</strong> <small style="opacity:0.7;">${n.time}</small><br>${n.text}</div>`
+      ).join('');
+    }
+
+    // Chat (LocalStorage per Room)
+    function chatKey() { return `our_love_chat_${roomCode}`; }
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const list = JSON.parse(localStorage.getItem(chatKey()) || '[]');
+      list.push({
+        sender: myName,
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      localStorage.setItem(chatKey(), JSON.stringify(list.slice(-100)));
+      input.value = '';
+      renderChat();
+    }
+
+    function addChatEmoji(val) {
+      const input = document.getElementById('chatInput');
+      input.value += (input.value ? ' ' : '') + val;
+      input.focus();
+    }
+
+    function clearChat() {
+      if (!confirm('Saari chat clear karni hai?')) return;
+      localStorage.removeItem(chatKey());
+      renderChat();
+    }
+
+    function renderChat() {
+      const list = JSON.parse(localStorage.getItem(chatKey()) || '[]');
+      const box = document.getElementById('chatBox');
+      if (!list.length) {
+        box.innerHTML = '<div style="text-align:center; opacity:0.65; margin-top:110px; font-size:13px;">Abhi koi message nahi hai. Pehla msg bhejo ❤️</div>';
+        return;
+      }
+      box.innerHTML = list.map(m => {
+        const isMe = m.sender === myName;
+        return `<div class="msg ${isMe ? 'me' : 'partner'}">
+          ${isMe ? '' : `<strong style="font-size:11px; opacity:0.8;">${m.sender}</strong><br>`}
+          ${m.text}
+          <small>${m.time}</small>
+        </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Doodle Pad
+    const canvas = document.getElementById('doodle');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return {
+        x: (t.clientX - r.left) * (canvas.width / r.width),
+        y: (t.clientY - r.top) * (canvas.height / r.height)
+      };
+    }
+    canvas.addEventListener('pointerdown', e => {
+      drawing = true;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    window.addEventListener('pointerup', () => drawing = false);
+    function clearDoodle() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    // Tic-Tac-Toe
+    let board = Array(9).fill('');
+    let turn = '❤️';
+    function renderTTT() {
+      const el = document.getElementById('tttBoard');
+      el.innerHTML = '';
+      board.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'cell';
+        d.textContent = v;
+        d.onclick = () => {
+          if (board[i]) return;
+          board[i] = turn;
+          turn = turn === '❤️' ? '✨' : '❤️';
+          document.getElementById('tttStatus').textContent = `Tic-Tac-Toe • Turn: ${turn}`;
+          renderTTT();
+        };
+        el.appendChild(d);
+      });
+    }
+    function resetTTT() {
+      board = Array(9).fill('');
+      turn = '❤️';
+      document.getElementById('tttStatus').textContent = `Tic-Tac-Toe • Turn: ${turn}`;
+      renderTTT();
+    }
+    renderTTT();
+
+    // This or That
+    const tot = [
+      ['Sunset beach walk', 'Midnight movie marathon'],
+      ['Coffee date', 'Street food hunt'],
+      ['Long voice note', 'Surprise video call']
+    ];
+    let totIdx = 0;
+    function nextTOT() {
+      totIdx = (totIdx + 1) % tot.length;
+      document.getElementById('totA').textContent = tot[totIdx][0];
+      document.getElementById('totB').textContent = tot[totIdx][1];
+    }
+    nextTOT();
+
+    // Truth or Dare
+    const truths = [
+      'Partner ki kaunsi baat sabse pehle notice ki thi?',
+      'Aaj ka sabse favorite moment kaunsa tha?',
+      'Sabse cute nickname kya hai partner ka?'
+    ];
+    const dares = [
+      '10 sec ka cute voice note bhejo.',
+      'Best smile ke saath ek selfie bhejo.',
+      'Ek 2-line ki shayari likho.'
+    ];
+    function pickTruth() {
+      document.getElementById('todText').textContent = truths[Math.floor(Math.random() * truths.length)];
+    }
+    function pickDare() {
+      document.getElementById('todText').textContent = dares[Math.floor(Math.random() * dares.length)];
+    }
+
+    // Camera & Filters
+    let stream = null;
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+        document.getElementById('camVideo').srcObject = stream;
+      } catch (e) {
+        alert('Camera permission allow karein (HTTPS ya localhost par chalta hai).');
+      }
+    }
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      document.getElementById('camVideo').srcObject = null;
+    }
+    function setFilter(f, btn) {
+      document.getElementById('camVideo').style.filter = f;
+      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
